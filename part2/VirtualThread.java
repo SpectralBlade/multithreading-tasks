@@ -3,6 +3,7 @@ package part2;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.Semaphore;
 
 /**
  * A6. Виртуальные потоки и лимит базы.
@@ -43,13 +44,19 @@ public class VirtualThread {
                 + ", задержка вызова: " + LATENCY_MS + " мс");
 
         FakeDb db = new FakeDb();
+        Semaphore permits = new Semaphore(LIMIT);
         long start = System.nanoTime();
 
         List<Thread> threads = new ArrayList<>();
         for (int i = 0; i < CALLS; i++) {
             threads.add(Thread.ofVirtual().name("order-" + i).start(() -> {
                 try {
-                    db.call();
+                    permits.acquire();
+                    try {
+                        db.call();
+                    } finally {
+                        permits.release();
+                    }
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 }
